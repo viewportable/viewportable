@@ -69,7 +69,7 @@ Then:
 
 ## Responsive diagnostics
 
-Slice is evolving into the **Viewportable Engine** in the separate `viewportable/slice` repository. Keep it as a headless diagnostics layer rather than coupling detector logic to the Electron host.
+The **Viewportable Engine** is maintained in the separate [viewportable/engine](https://github.com/viewportable/engine) repository. Keep it as a headless diagnostics layer rather than coupling detector logic to the Electron host. Desktop will consume the version-pinned `@viewportable/engine` library once package extraction is complete; this is not an existing dependency. See the [accepted distribution ADR](https://github.com/viewportable/engine/blob/main/docs/adr/0003-unified-product-distribution.md).
 
 The desktop application should become a consumer of stable Engine request/finding contracts. Engine research, ReDeCheck benchmarking, structural detectors and canonical finding semantics remain owned by the Engine repository.
 
@@ -117,7 +117,6 @@ packages/core
 packages/react
 packages/electron
 packages/protocol
-packages/slice
 ```
 
 Extraction is complete when another React application can render and control a board by importing `core` + `react` without importing Electron.
