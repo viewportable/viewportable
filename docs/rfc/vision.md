@@ -13,7 +13,7 @@ The goal is not to clone every feature in an existing browser. The product shoul
 2. Correct and explicit emulation semantics.
 3. Synchronized interaction across viewports.
 4. Truthful visual comparison through Proportional and calibrated True 1:1 scale.
-5. Deterministic responsive diagnostics through the separate Viewportable Engine, currently evolving from Slice.
+5. Deterministic responsive diagnostics through the separate Viewportable Engine.
 6. An agent-friendly core that can be driven through UI, protocol, CLI or automation.
 
 > Viewportable = responsive browser + truthful viewport comparison + deterministic responsive QA + automation.
@@ -45,8 +45,7 @@ packages/
 ├── core/
 ├── react/
 ├── electron/
-├── protocol/
-└── slice/
+└── protocol/
 ```
 
 We deliberately do not begin with a monorepo split. First we create stable dependency boundaries inside `src/`; package extraction should later be mechanical.
@@ -83,7 +82,7 @@ An iPhone geometry rendered by Chromium is not Safari/WebKit. The UI and documen
 
 ### Deterministic diagnostics before AI
 
-Slice is evolving into the Viewportable Engine as a separate headless diagnostics layer. The Engine should detect measurable responsive failures such as overflow, clipping, collision/occlusion and wrapping deterministically. Electron must consume that layer through stable contracts rather than reimplement detector logic. AI can explain or prioritize findings later, but it should not be required to detect basic structural failures.
+Viewportable Engine lives in the separate [viewportable/engine](https://github.com/viewportable/engine) repository as a headless diagnostics layer. Desktop will depend on the pinned `@viewportable/engine` package after extraction, rather than maintaining a local detector package. The Engine should detect measurable responsive failures such as overflow, clipping, collision/occlusion and wrapping deterministically. Electron must consume that layer through stable contracts rather than reimplement detector logic. AI can explain or prioritize findings later, but it should not be required to detect basic structural failures.
 
 ## Competitive matrix
 
@@ -115,7 +114,7 @@ Legend: ✅ available, ◐ partial/basic, — not a primary capability, 🧭 pla
 | Breakpoint discovery/generation | — | 🧭 | ? | ? | ✅ | ? | ◐ |
 | Accessibility audit | — | later | ? | ? | ✅ strong | ? | ✅ |
 | Responsive overflow diagnostics | ◐ engine, not desktop-integrated | ✅ | ? | ? | ✅ debug tooling | ? | ◐ |
-| Deterministic responsive QA engine | ◐ Slice/Engine in active development | ✅ differentiator | ? | ? | ◐ | ? | — |
+| Deterministic responsive QA engine | ◐ Engine in active development | ✅ differentiator | ? | ? | ◐ | ? | — |
 | Agent/automation-friendly core | ◐ emerging | 🧭 differentiator | ◐ | ? | ? | ? | ◐ |
 
 ## Competitive interpretation
@@ -126,7 +125,7 @@ Sizzy, Responsively and Blisk represent mature multi-device workflows that Viewp
 
 Chrome DevTools remains the reference for low-level Chromium debugging, network/performance tooling and single-viewport device emulation.
 
-Viewportable's intended differentiation is the combination of Proportional scale, calibrated True 1:1, deterministic Slice diagnostics and a reusable automation-friendly core.
+Viewportable's intended differentiation is the combination of Proportional scale, calibrated True 1:1, deterministic Engine diagnostics and a reusable automation-friendly core.
 
 Screen recording is a developer-evidence capability. V1 records the whole Viewportable window through the OS window-capture path so the result includes the real native `WebContentsView` composition rather than only the React shell. The next layer is selected-viewport recording plus a machine-readable session sidecar with device selection, scale mode and interaction events for reproducible bug reports.
 
