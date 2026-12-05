@@ -370,7 +370,7 @@ h1 {
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
-  scrollbar-gutter: stable;
+  /* The horizontal board does not need a reserved vertical scrollbar gutter. */
 }
 
 .viewport-board {
