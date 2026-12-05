@@ -370,7 +370,6 @@ h1 {
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
   scrollbar-gutter: stable;
 }
 
@@ -391,7 +390,6 @@ h1 {
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 0;
   overflow: hidden;
-  scroll-snap-align: start;
   border: 1px solid #262c34;
   border-radius: 10px;
   background: #0e1115;

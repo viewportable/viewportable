@@ -256,6 +256,7 @@ async function verifyRealBoardGeometry(
 
       const deadline = Date.now() + TIMEOUT_MS
       let verified = false
+      let lastEvidence = ''
       while (Date.now() < deadline) {
         const layout = manager.inspectLayout()
         const visible = layout.filter(({ visible }) => visible)
@@ -271,14 +272,19 @@ async function verifyRealBoardGeometry(
               clipTop: clip.top + board.clientTop,
               clipRight: clip.left + board.clientLeft + board.clientWidth,
               clipBottom: clip.top + board.clientTop + board.clientHeight,
+              scrollLeft: board.scrollLeft,
+              scrollWidth: board.scrollWidth,
+              clientWidth: board.clientWidth,
               label: document.querySelector('[data-testid="viewport-scale-' + id + '"]').textContent
             }]
           }))
         `)) as Record<string, {
           x: number; y: number; right: number; bottom: number
           clipLeft: number; clipTop: number; clipRight: number; clipBottom: number
+          scrollLeft: number; scrollWidth: number; clientWidth: number
           label: string
         }>
+        lastEvidence = JSON.stringify({ layout, labels })
         if (!visible.some(({ id }) => id === device.id)) {
           await delay(POLL_INTERVAL_MS)
           continue
@@ -304,7 +310,7 @@ async function verifyRealBoardGeometry(
         }
         await delay(POLL_INTERVAL_MS)
       }
-      assert.ok(verified, `${mode}: native board geometry or scale label failed for ${device.id}`)
+      assert.ok(verified, `${mode}: native board geometry or scale label failed for ${device.id}: ${lastEvidence}`)
     }
   }
   const profiles = await manager.inspectProfiles()
