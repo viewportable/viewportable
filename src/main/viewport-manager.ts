@@ -1043,7 +1043,9 @@ export class ViewportManager {
       scaleMode: this.#scaleMode,
       syncScrollEnabled: this.#syncScrollEnabled,
       viewportScales: Object.fromEntries(
-        this.#managedViewports().map(({ id, resolvedScale }) => [id, resolvedScale]),
+        this.#managedViewports()
+          .filter(({ view }) => view.getVisible())
+          .map(({ id, resolvedScale }) => [id, resolvedScale]),
       ),
       activeDeviceIds: [...this.#viewportOrder],
     })

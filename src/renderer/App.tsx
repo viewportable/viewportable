@@ -5,6 +5,7 @@ import {
   toggleBoardDevice,
 } from '../core/board'
 import { resolveShellScrollDelta } from '../core/board-scroll'
+import { resolveContainedHostArea } from '../core/layout'
 import { DEFAULT_DEVICE_IDS } from '../shared/device'
 import type { BrowserState } from '../shared/ipc'
 import { DeviceSidebar } from './components/DeviceSidebar'
@@ -121,35 +122,24 @@ export function App() {
     let frame = 0
 
     const measureAndSend = () => {
-      const clip = scrollContainer.getBoundingClientRect()
+      const boardRect = scrollContainer.getBoundingClientRect()
+      const clip = {
+        x: boardRect.left + scrollContainer.clientLeft,
+        y: boardRect.top + scrollContainer.clientTop,
+        width: scrollContainer.clientWidth,
+        height: scrollContainer.clientHeight,
+      }
       const clipped = new Set<string>()
 
       const viewports = hosts.map((host) => {
         const rect = host.getBoundingClientRect()
         const viewportId = host.dataset.viewportId!
-        const fullyVisible =
-          rect.left >= clip.left - 1 &&
-          rect.right <= clip.right + 1 &&
-          rect.top >= clip.top - 1 &&
-          rect.bottom <= clip.bottom + 1
-
-        if (!fullyVisible) clipped.add(viewportId)
+        const area = resolveContainedHostArea(rect, clip)
+        if (!area) clipped.add(viewportId)
 
         return {
           viewportId,
-          rect: fullyVisible
-            ? {
-                x: rect.x,
-                y: rect.y,
-                width: rect.width,
-                height: rect.height,
-              }
-            : {
-                x: rect.x,
-                y: rect.y,
-                width: 0,
-                height: 0,
-              },
+          rect: area ?? { x: rect.x, y: rect.y, width: 0, height: 0 },
         }
       })
 
@@ -228,7 +218,7 @@ export function App() {
                 <ViewportCard
                   key={device.id}
                   device={device}
-                  scale={state.viewportScales[device.id] ?? 1}
+                  scale={state.viewportScales[device.id]}
                   removable={activeDevices.length > 1}
                   clipped={clippedDeviceIds.has(device.id)}
                   onRemove={() => toggleDevice(device.id)}
