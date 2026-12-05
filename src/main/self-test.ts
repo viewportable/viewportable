@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import type { BrowserWindow } from 'electron'
 import { resolveBoardDevices } from '../core/board'
-import { DEFAULT_DEVICE_IDS, DEFAULT_DEVICES, type DeviceSpec } from '../shared/device'
+import { DEFAULT_DEVICE_IDS, DEFAULT_DEVICES, DEVICE_CATALOG, type DeviceSpec } from '../shared/device'
 import type { ViewportManager, ViewportRuntimeProfile } from './viewport-manager'
 
 const POLL_INTERVAL_MS = 100
@@ -229,8 +229,97 @@ export async function runElectronSelfTest(
     'Logical viewport widths changed after window resize',
   )
 
+  await verifyRealBoardGeometry(window, manager, expectedUrlPrefix)
+
   console.log('[viewportable:self-test] profiles', JSON.stringify(before))
   console.log('[viewportable:self-test] PASS')
+}
+
+async function verifyRealBoardGeometry(
+  window: BrowserWindow,
+  manager: ViewportManager,
+  expectedUrlPrefix: string,
+): Promise<void> {
+  await manager.setDevices(DEVICE_CATALOG.map(({ id }) => id))
+  await waitForExpectedProfiles(manager, expectedUrlPrefix, DEVICE_CATALOG)
+  await waitForReportedLayout(manager, DEVICE_CATALOG.length)
+
+  for (const mode of ['fit', 'proportional'] as const) {
+    manager.setScaleMode(mode)
+    for (const device of DEVICE_CATALOG) {
+      // Use the actual renderer board, not synthetic native bounds.
+      await window.webContents.executeJavaScript(`
+        document.querySelector('[data-device-card-id="${device.id}"]')
+          .scrollIntoView({ behavior: 'instant', block: 'nearest', inline: 'start' })
+      `)
+      await delay(200)
+
+      const deadline = Date.now() + TIMEOUT_MS
+      let verified = false
+      let lastEvidence = ''
+      while (Date.now() < deadline) {
+        const layout = manager.inspectLayout()
+        const visible = layout.filter(({ visible }) => visible)
+        const labels = (await window.webContents.executeJavaScript(`
+          Object.fromEntries(Array.from(document.querySelectorAll('[data-viewport-id]')).map(host => {
+            const id = host.dataset.viewportId
+            const rect = host.getBoundingClientRect()
+            const board = document.querySelector('.viewport-board-scroll')
+            const clip = board.getBoundingClientRect()
+            return [id, {
+              x: rect.x, y: rect.y, right: rect.right, bottom: rect.bottom,
+              clipLeft: clip.left + board.clientLeft,
+              clipTop: clip.top + board.clientTop,
+              clipRight: clip.left + board.clientLeft + board.clientWidth,
+              clipBottom: clip.top + board.clientTop + board.clientHeight,
+              scrollLeft: board.scrollLeft,
+              scrollWidth: board.scrollWidth,
+              clientWidth: board.clientWidth,
+              label: document.querySelector('[data-testid="viewport-scale-' + id + '"]').textContent
+            }]
+          }))
+        `)) as Record<string, {
+          x: number; y: number; right: number; bottom: number
+          clipLeft: number; clipTop: number; clipRight: number; clipBottom: number
+          scrollLeft: number; scrollWidth: number; clientWidth: number
+          label: string
+        }>
+        lastEvidence = JSON.stringify({ layout, labels })
+        if (!visible.some(({ id }) => id === device.id)) {
+          await delay(POLL_INTERVAL_MS)
+          continue
+        }
+
+        const matches = layout.every(({ id, visible, bounds }) => {
+          const host = labels[id]
+          if (!host) return false
+          if (!visible) return host.label === 'Not visible'
+          return (
+            host.label.startsWith('×') &&
+            bounds.x >= Math.max(host.x, host.clipLeft) - 0.01 &&
+            bounds.y >= Math.max(host.y, host.clipTop) - 0.01 &&
+            bounds.x + bounds.width <= Math.min(host.right, host.clipRight) + 0.01 &&
+            bounds.y + bounds.height <= Math.min(host.bottom, host.clipBottom) + 0.01
+          )
+        })
+        const shared = mode !== 'proportional' ||
+          new Set(visible.map(({ id }) => labels[id]?.label)).size === 1
+        if (matches && shared) {
+          verified = true
+          break
+        }
+        await delay(POLL_INTERVAL_MS)
+      }
+      assert.ok(verified, `${mode}: native board geometry or scale label failed for ${device.id}: ${lastEvidence}`)
+    }
+  }
+  const profiles = await manager.inspectProfiles()
+  for (const device of DEVICE_CATALOG) {
+    const profile = profiles.find(({ id }) => id === device.id)
+    assert.equal(profile?.innerWidth, device.css.width, `${device.id}: logical width changed`)
+    assert.equal(profile?.devicePixelRatio, device.dpr, `${device.id}: DPR changed`)
+  }
+  console.log('[viewportable:self-test] six-device board containment and scale labels PASS')
 }
 
 async function waitForShell(window: BrowserWindow): Promise<void> {

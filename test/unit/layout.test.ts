@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveViewportLayouts } from '../../src/core/layout'
+import { resolveContainedHostArea, resolveViewportLayouts } from '../../src/core/layout'
 import { getDeviceById } from '../../src/shared/device'
 
 const phone = getDeviceById('iphone-15-pro')!
@@ -93,5 +93,23 @@ describe('viewport layout core', () => {
       width: 231,
       height: 500,
     })
+  })
+})
+
+describe('native host containment', () => {
+  const clip = { x: 230, y: 130, width: 1000, height: 650 }
+
+  it('hides a host clipped by horizontal scroll', () => {
+    expect(resolveContainedHostArea({ x: 180, y: 140, width: 500, height: 600 }, clip)).toBeNull()
+  })
+
+  it('rounds fractional edges inward and clamps subpixel clipping', () => {
+    expect(
+      resolveContainedHostArea({ x: 229.5, y: 140.2, width: 500.8, height: 640 }, clip),
+    ).toEqual({ x: 230, y: 141, width: 500, height: 639 })
+  })
+
+  it('hides an empty host', () => {
+    expect(resolveContainedHostArea({ x: 230, y: 130, width: 0, height: 0 }, clip)).toBeNull()
   })
 })

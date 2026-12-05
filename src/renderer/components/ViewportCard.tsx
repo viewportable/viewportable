@@ -2,7 +2,7 @@ import type { DeviceSpec } from '../../shared/device'
 
 type Props = {
   device: DeviceSpec
-  scale: number
+  scale: number | undefined
   removable: boolean
   clipped: boolean
   onRemove(): void
@@ -32,7 +32,9 @@ export function ViewportCard({
         <div className="viewport-header-actions">
           <div className="viewport-meta">
             <span>Chromium mobile emulation</span>
-            <span>×{scale.toFixed(3)}</span>
+            <span data-testid={`viewport-scale-${device.id}`}>
+              {clipped || scale === undefined ? 'Not visible' : `×${scale.toFixed(3)}`}
+            </span>
           </div>
 
           <button

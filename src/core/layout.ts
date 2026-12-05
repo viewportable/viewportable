@@ -26,6 +26,27 @@ export type ViewportLayout = {
   bounds: LayoutRect | null
 }
 
+// A native view cannot inherit DOM clipping. Hide partially visible hosts and
+// round the allowed rectangle inward so it cannot cross the board boundary.
+export function resolveContainedHostArea(host: LayoutRect, clip: LayoutRect): LayoutRect | null {
+  const tolerance = 1
+  if (
+    host.x < clip.x - tolerance ||
+    host.y < clip.y - tolerance ||
+    host.x + host.width > clip.x + clip.width + tolerance ||
+    host.y + host.height > clip.y + clip.height + tolerance
+  ) {
+    return null
+  }
+
+  const x = Math.ceil(Math.max(host.x, clip.x))
+  const y = Math.ceil(Math.max(host.y, clip.y))
+  const right = Math.floor(Math.min(host.x + host.width, clip.x + clip.width))
+  const bottom = Math.floor(Math.min(host.y + host.height, clip.y + clip.height))
+  if (right <= x || bottom <= y) return null
+  return { x, y, width: right - x, height: bottom - y }
+}
+
 export function resolveViewportLayouts(
   viewports: readonly ViewportLayoutInput[],
   mode: ActiveScaleMode,

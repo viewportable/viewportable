@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import electronPath from 'electron'
 
-const TIMEOUT_MS = 30_000
+const TIMEOUT_MS = 90_000
 const POLL_INTERVAL_MS = 50
 const TERMINATE_GRACE_MS = 2_000
 
