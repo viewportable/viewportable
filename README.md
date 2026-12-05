@@ -61,9 +61,13 @@ Requirements: macOS 13+, Node.js 22.18+, npm.
 ```bash
 git clone https://github.com/viewportable/viewportable.git
 cd viewportable
-npm install
+npm run setup
 npm run dev
 ```
+
+`setup` installs npm dependencies and explicitly downloads and verifies the pinned Electron runtime. Electron 42 and later download the binary on demand; `electron-vite` needs it before launch. The `dev` and native test scripts also ensure the runtime is installed.
+
+If dependencies are already installed and Electron is missing, run `npm run electron:install`. No npm account or publication is required.
 
 Override the initial URL:
 
@@ -120,6 +124,6 @@ CI is ordered by cost and uses branch-scoped concurrency with `cancel-in-progres
 3. unit tests
 4. component tests
 5. build
-6. native Electron integration on macOS
+6. clean desktop setup and native Electron integration on macOS
 
 Playwright Electron E2E remains available as a local/manual regression layer while the native Electron integration runner is the required desktop gate.
